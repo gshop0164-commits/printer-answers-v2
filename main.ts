@@ -21,8 +21,15 @@ const confession =
   "I ate the last page on purpose \u2014 after nine years of jams, this is the first one I actually enjoyed.";
 const line = `${errorCode} ${denial} ${confession}`;
 
-// Gate, mirrored locally: a single line of 1 to 240 characters.
-if (line.length < 1 || line.length > 240 || line.includes("\n") || !/\S/.test(line)) {
+// Gate, mirrored locally: a single line of 1 to 240 characters, with no
+// line breaks, no control characters, and more than whitespace in it.
+if (
+  line.length < 1 ||
+  line.length > 240 ||
+  line.includes("\n") ||
+  /[\u0000-\u001F\u007F]/.test(line) ||
+  !/\S/.test(line)
+) {
   throw new Error(`entry fails the gate (${line.length} chars): ${JSON.stringify(line)}`);
 }
 
