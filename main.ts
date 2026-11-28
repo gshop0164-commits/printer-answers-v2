@@ -23,14 +23,23 @@ const line = `${errorCode} ${denial} ${confession}`;
 
 // Gate, mirrored locally: a single line of 1 to 240 characters, with no
 // line breaks, no control characters, and more than whitespace in it.
-if (
-  line.length < 1 ||
-  line.length > 240 ||
-  line.includes("\n") ||
-  /[\u0000-\u001F\u007F]/.test(line) ||
-  !/\S/.test(line)
-) {
-  throw new Error(`entry fails the gate (${line.length} chars): ${JSON.stringify(line)}`);
+// Each failure names its reason and shows a preview of the offending line
+// so a bad build is diagnosable without dumping the whole entry.
+const controlChar = line.match(/[\u0000-\u001F\u007F]/);
+const failures = [
+  line.length < 1 ? "empty" : null,
+  line.length > 240 ? "over 240 characters" : null,
+  line.includes("\n") ? "contains a line break" : null,
+  controlChar
+    ? `control character U+${controlChar[0].codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")} at index ${controlChar.index}`
+    : null,
+  !/\S/.test(line) ? "only whitespace" : null,
+].filter((reason): reason is string => reason !== null);
+if (failures.length > 0) {
+  const preview = line.length > 80 ? `${line.slice(0, 80)}...` : line;
+  throw new Error(
+    `entry fails the gate (${line.length} chars): ${failures.join("; ")} — preview: ${JSON.stringify(preview)}`,
+  );
 }
 
 mkdirSync("/output", { recursive: true });
